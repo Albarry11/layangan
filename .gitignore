@@ -1,0 +1,12 @@
+# Build output
+build/
+dist/
+
+# NetBeans project files (opsional, bisa di-track)
+nbproject/private/
+
+# IDE files
+*.class
+*.jar
+*.war
+*.ear
