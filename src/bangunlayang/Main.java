@@ -1,24 +1,8 @@
 /*
  * Class Main
- * Main class — GUI + Multithreading + Polymorphism.
- * Semua class dipanggil di main class ini.
- * 
- * GUI: Menggunakan Swing (JFrame, JPanel, JTable, JTextArea, JButton, JComboBox, dll)
- *      Layout: BorderLayout (utama), GridLayout (panel input)
- * 
- * POLYMORPHISM: BangunDatar obj = new LayangLayang(...) / new LimasLayangLayang(...) / new PrismaLayangLayang(...)
- *   Satu method getJenis() — 3 hasil berbeda tergantung subclass!
- * 
- * MULTITHREADING: Inner class ProsesThread extends Thread
- *   - Thread.run(), Thread.start(), Thread.interrupt()
- *   - Thread saling menginterrupt setelah selesai
- *   - synchronized untuk sinkronisasi akses tabel
- *   - SwingUtilities.invokeLater() untuk thread-safe GUI update
- *   - Data > 99.000 menggunakan Math.random()
- * 
- * INPUT: Ada input manual dari user (diagonal1, diagonal2, sisiPendek, sisiPanjang, tinggi)
- * 
- * Pemilik class: Kelompok 4 — IF C
+ * GUI + Multithreading + Polymorphism.
+ *
+ * Kelompok 4 - IF C
  *   Azarya Shalom Widura    / 123240232
  *   Albarry Hirzi Iskandar  / 123220209
  *   Muhammad Faiz            / 123240009
@@ -33,7 +17,7 @@ import java.awt.event.*;
 
 public class Main extends JFrame {
 
-    // === ENCAPSULATION: Komponen GUI private ===
+    // komponen GUI
     private JTextField tfDiagonal1, tfDiagonal2, tfSisiPendek, tfSisiPanjang, tfTinggi;
     private JComboBox<String> cbJenisBangun;
     private JButton btnHitung, btnGenerate, btnStart, btnInterrupt, btnReset;
@@ -42,41 +26,25 @@ public class Main extends JFrame {
     private JTable table;
     private DefaultTableModel tableModel;
 
-    // === Atribut Data dan Thread ===
-    private BangunDatar[] data;   // POLYMORPHISM: array bertipe superclass
-    private Thread[] threads;     // Array thread untuk multithreading
+    // data dan thread
+    private BangunDatar[] data;
+    private Thread[] threads;
 
-    // ====================================================================
-    // INNER CLASS: ProsesThread extends Thread
-    // Sesuai PPT "Multithreading" slide 4: extends Thread
-    // Inner class akan menghasilkan file Main$ProsesThread.class saat compile
-    // ====================================================================
-
-    /**
-     * Inner class ProsesThread — Thread untuk memproses data secara paralel.
-     * Extends Thread (bukan implements Runnable) sesuai PPT dosen.
-     * Thread bisa saling meng-interrupt setelah selesai.
-     */
+    // inner class ProsesThread - extends Thread
     private class ProsesThread extends Thread {
         private int idxThread;
         private int totalThread;
 
-        /** Constructor: menerima index thread dan total jumlah thread */
         public ProsesThread(int idxThread, int totalThread) {
             this.idxThread = idxThread;
             this.totalThread = totalThread;
         }
 
-        /**
-         * Method run() — badan thread yang dieksekusi saat thread.start().
-         * Memproses data dengan pembagian index (striding).
-         * Mengecek interrupt status agar bisa dihentikan oleh thread lain.
-         */
         @Override
         public void run() {
             try {
                 for (int i = idxThread; i < data.length; i += totalThread) {
-                    // Cek apakah thread sudah di-interrupt oleh thread lain atau user
+                    // cek interrupt
                     if (Thread.interrupted()) {
                         final int id = idxThread;
                         SwingUtilities.invokeLater(() ->
@@ -87,43 +55,37 @@ public class Main extends JFrame {
                     final int index = i;
                     final int id = idxThread;
 
-                    // synchronized: sinkronisasi agar tabel tidak crash
-                    // saat diakses oleh banyak thread bersamaan
+                    // synchronized biar tabel ga crash
                     synchronized (tableModel) {
                         SwingUtilities.invokeLater(() -> {
                             tableModel.addRow(data[index].toRow(index + 1));
                         });
                     }
 
-                    // Log setiap 10000 data agar tidak terlalu banyak output
+                    // log tiap 10000 data
                     if (i % 10000 == 0) {
                         SwingUtilities.invokeLater(() ->
                             taLog.append("[Thread-" + id + "] Memproses data ke-" + index + "...\n"));
                     }
 
-                    // Thread.sleep agar thread bisa di-interrupt (setiap 1000 iterasi)
-                    // Tanpa sleep, InterruptedException tidak bisa ditangkap
+                    // sleep biar bisa di-interrupt
                     if (i % 1000 == 0) {
                         Thread.sleep(1);
                     }
                 }
 
-                // ============================================================
-                // SALING INTERRUPT: Thread yang selesai meng-interrupt thread lain
-                // Sesuai catatan evaluasi: "thread bisa saling menginterrupt"
-                // ============================================================
+                // thread selesai, interrupt thread lain
                 final int id = idxThread;
                 SwingUtilities.invokeLater(() ->
                     taLog.append("[Thread-" + id + "] SELESAI! Meng-interrupt thread lain.\n"));
 
                 for (Thread t : threads) {
                     if (t != null && t != Thread.currentThread() && t.isAlive()) {
-                        t.interrupt(); // interrupt thread lain yang masih berjalan
+                        t.interrupt();
                     }
                 }
 
             } catch (InterruptedException e) {
-                // Thread ditangkap InterruptedException dari Thread.sleep()
                 final int id = idxThread;
                 SwingUtilities.invokeLater(() ->
                     taLog.append("[Thread-" + id + "] Terkena InterruptedException!\n"));
@@ -131,21 +93,14 @@ public class Main extends JFrame {
         }
     }
 
-    // ====================================================================
-    // CONSTRUCTOR: Membangun GUI
-    // ====================================================================
-
-    /**
-     * Constructor Main — membangun seluruh antarmuka GUI.
-     * Menggunakan BorderLayout sebagai layout utama.
-     */
+    // constructor - bangun GUI
     public Main() {
-        super("Geometri Layang-Layang — Kelompok 4, IF C");
+        super("Geometri Layang-Layang - Kelompok 4, IF C");
         setSize(1100, 700);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout(8, 8));
 
-        // ==================== NORTH: Cover Panel ====================
+        // panel cover (NORTH)
         JPanel panelCover = new JPanel(new GridLayout(3, 1));
         panelCover.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createEmptyBorder(5, 5, 0, 5),
@@ -165,13 +120,13 @@ public class Main extends JFrame {
 
         add(panelCover, BorderLayout.NORTH);
 
-        // ==================== WEST: Input Panel ====================
+        // panel input (WEST)
         JPanel panelInput = new JPanel();
         panelInput.setLayout(new BoxLayout(panelInput, BoxLayout.Y_AXIS));
         panelInput.setPreferredSize(new Dimension(280, 0));
         panelInput.setBorder(BorderFactory.createEmptyBorder(0, 5, 5, 0));
 
-        // --- Section 1: Input Manual ---
+        // section input manual
         JPanel panelManual = new JPanel(new GridLayout(0, 2, 5, 4));
         panelManual.setBorder(BorderFactory.createTitledBorder("Input Manual"));
 
@@ -198,16 +153,16 @@ public class Main extends JFrame {
 
         panelManual.add(new JLabel(" Tinggi (3D):"));
         tfTinggi = new JTextField("12");
-        tfTinggi.setEnabled(false); // Default disabled karena default = 2D
+        tfTinggi.setEnabled(false); // default disabled karena 2D
         panelManual.add(tfTinggi);
 
-        panelManual.add(new JLabel("")); // Spacer
+        panelManual.add(new JLabel(""));
         btnHitung = new JButton("Hitung");
         panelManual.add(btnHitung);
 
         panelInput.add(panelManual);
 
-        // --- Section 2: Multithreading ---
+        // section multithreading
         JPanel panelThread = new JPanel(new GridLayout(0, 2, 5, 4));
         panelThread.setBorder(BorderFactory.createTitledBorder("Multithreading"));
 
@@ -233,11 +188,11 @@ public class Main extends JFrame {
 
         add(panelInput, BorderLayout.WEST);
 
-        // ==================== CENTER: Output Panel ====================
+        // panel output (CENTER)
         JPanel panelOutput = new JPanel(new BorderLayout(5, 5));
         panelOutput.setBorder(BorderFactory.createEmptyBorder(0, 0, 5, 5));
 
-        // Tabel hasil perhitungan
+        // tabel hasil
         String[] kolom = {"No", "Jenis", "D1", "D2", "Sisi Pendek", "Sisi Panjang",
                           "Luas", "Keliling", "Volume", "Luas Permukaan"};
         tableModel = new DefaultTableModel(kolom, 0);
@@ -247,7 +202,7 @@ public class Main extends JFrame {
         scrollTable.setBorder(BorderFactory.createTitledBorder("Hasil Perhitungan"));
         panelOutput.add(scrollTable, BorderLayout.CENTER);
 
-        // Log thread
+        // log
         taLog = new JTextArea(10, 40);
         taLog.setEditable(false);
         taLog.setFont(new Font("Monospaced", Font.PLAIN, 12));
@@ -258,14 +213,14 @@ public class Main extends JFrame {
 
         add(panelOutput, BorderLayout.CENTER);
 
-        // ==================== Event Handler (Lambda) ====================
+        // event handler
         btnHitung.addActionListener(e -> hitungManual());
         btnGenerate.addActionListener(e -> generateData());
         btnStart.addActionListener(e -> startThreads());
         btnInterrupt.addActionListener(e -> interruptAllThreads());
         btnReset.addActionListener(e -> resetAll());
 
-        // Enable/disable field Tinggi berdasarkan jenis bangun yang dipilih
+        // enable/disable field tinggi sesuai jenis bangun
         cbJenisBangun.addItemListener(e -> {
             if (e.getStateChange() == ItemEvent.SELECTED) {
                 String jenis = (String) cbJenisBangun.getSelectedItem();
@@ -274,24 +229,13 @@ public class Main extends JFrame {
             }
         });
 
-        // Tampilkan window
         setLocationRelativeTo(null);
         setVisible(true);
     }
 
-    // ====================================================================
-    // METHOD: Input Manual — Hitung 1 data dari input user
-    // ====================================================================
-
-    /**
-     * Method hitungManual: menghitung dari input manual user.
-     * POLYMORPHISM terlihat di sini:
-     *   BangunDatar obj = new LayangLayang(...) / new LimasLayangLayang(...) / new PrismaLayangLayang(...)
-     *   Satu variabel bertipe superclass, bisa menampung berbagai subclass.
-     */
+    // hitung dari input manual user (polymorphism)
     private void hitungManual() {
         try {
-            // Ambil input dari user
             double d1 = Double.parseDouble(tfDiagonal1.getText());
             double d2 = Double.parseDouble(tfDiagonal2.getText());
             double sp = Double.parseDouble(tfSisiPendek.getText());
@@ -299,10 +243,8 @@ public class Main extends JFrame {
 
             String jenis = (String) cbJenisBangun.getSelectedItem();
 
-            // ============================================================
-            // POLYMORPHISM: satu variabel superclass, banyak bentuk subclass
-            // ============================================================
-            BangunDatar obj; // tipe superclass
+            // polymorphism: satu variabel superclass, bisa diisi child manapun
+            BangunDatar obj;
 
             if (jenis.equals("Layang-Layang")) {
                 obj = new LayangLayang(d1, d2, sp, lp);
@@ -314,12 +256,10 @@ public class Main extends JFrame {
                 obj = new PrismaLayangLayang(d1, d2, sp, lp, tinggi);
             }
 
-            // Satu method getJenis() — hasil berbeda tergantung subclass!
             taLog.append("[Manual] Jenis: " + obj.getJenis()
                        + " | Luas: " + String.format("%.2f", obj.getLuas())
                        + " | Keliling: " + String.format("%.2f", obj.getKeliling()) + "\n");
 
-            // Tambahkan ke tabel
             tableModel.addRow(obj.toRow(tableModel.getRowCount() + 1));
 
         } catch (NumberFormatException ex) {
@@ -329,15 +269,7 @@ public class Main extends JFrame {
         }
     }
 
-    // ====================================================================
-    // METHOD: Generate Data (Math.random() > 99000)
-    // ====================================================================
-
-    /**
-     * Method generateData: membuat data secara otomatis menggunakan Math.random().
-     * Nilai setiap atribut > 99.000 (sesuai ketentuan evaluasi).
-     * POLYMORPHISM: array BangunDatar[] menampung 3 jenis subclass berbeda.
-     */
+    // generate data random > 99000
     private void generateData() {
         int jumlahData;
         try {
@@ -348,12 +280,10 @@ public class Main extends JFrame {
             return;
         }
 
-        // POLYMORPHISM: array bertipe superclass BangunDatar
         data = new BangunDatar[jumlahData];
 
         for (int i = 0; i < jumlahData; i++) {
-            // Math.random() menghasilkan bilangan acak > 99.000
-            // Sesuai ketentuan: "harus lebih besar dari 99.000 dengan cara Math."
+            // random > 99000
             double d1 = 99001 + Math.random() * 100000;
             double d2 = 99001 + Math.random() * 100000;
             double sp = 99001 + Math.random() * 100000;
@@ -361,7 +291,7 @@ public class Main extends JFrame {
             double tLimas = 99001 + Math.random() * 100000;
             double tPrisma = 99001 + Math.random() * 100000;
 
-            // POLYMORPHISM: satu superclass (BangunDatar), 3 bentuk subclass
+            // polymorphism: array superclass diisi 3 jenis child bergantian
             if (i % 3 == 0) {
                 data[i] = new LayangLayang(d1, d2, sp, lp);
             } else if (i % 3 == 1) {
@@ -375,15 +305,7 @@ public class Main extends JFrame {
                    + " objek (nilai > 99.000 menggunakan Math.random())\n");
     }
 
-    // ====================================================================
-    // METHOD: Start Multithreading
-    // ====================================================================
-
-    /**
-     * Method startThreads: memulai pemrosesan data menggunakan banyak thread.
-     * Menggunakan inner class ProsesThread extends Thread.
-     * Thread saling menginterrupt setelah salah satu selesai.
-     */
+    // start multithreading
     private void startThreads() {
         if (data == null) {
             JOptionPane.showMessageDialog(this,
@@ -400,32 +322,23 @@ public class Main extends JFrame {
             return;
         }
 
-        // Reset tabel
         tableModel.setRowCount(0);
         taLog.append("[System] Mulai multithreading dengan " + jumlahThread + " thread...\n");
 
-        // Buat dan jalankan thread-thread
         threads = new Thread[jumlahThread];
         for (int t = 0; t < jumlahThread; t++) {
             threads[t] = new ProsesThread(t, jumlahThread);
-            threads[t].start(); // start() memanggil run() secara otomatis
+            threads[t].start();
             taLog.append("[System] Thread-" + t + " dimulai (start).\n");
         }
     }
 
-    // ====================================================================
-    // METHOD: Interrupt semua Thread (User manual interrupt)
-    // ====================================================================
-
-    /**
-     * Method interruptAllThreads: user meng-interrupt semua thread yang sedang berjalan.
-     * Menunjukkan bahwa thread bisa di-interrupt dari luar (oleh user atau thread lain).
-     */
+    // interrupt semua thread
     private void interruptAllThreads() {
         if (threads != null) {
             for (Thread t : threads) {
                 if (t != null && t.isAlive()) {
-                    t.interrupt(); // kirim sinyal interrupt ke thread
+                    t.interrupt();
                 }
             }
             taLog.append("[System] Semua thread telah di-INTERRUPT oleh user!\n");
@@ -434,11 +347,7 @@ public class Main extends JFrame {
         }
     }
 
-    // ====================================================================
-    // METHOD: Reset semua data dan tampilan
-    // ====================================================================
-
-    /** Method resetAll: menghapus semua data, tabel, dan log */
+    // reset semua
     private void resetAll() {
         taLog.setText("");
         tableModel.setRowCount(0);
@@ -447,17 +356,8 @@ public class Main extends JFrame {
         taLog.append("[System] Reset berhasil. Semua data dihapus.\n");
     }
 
-    // ====================================================================
-    // METHOD MAIN: Entry point program
-    // ====================================================================
-
-    /**
-     * Method main: semua class dipanggil di sini.
-     * Menunjukkan bahwa semua class (LayangLayang, LimasLayangLayang,
-     * PrismaLayangLayang) dipakai melalui GUI dan Polymorphism.
-     */
+    // entry point
     public static void main(String[] args) {
-        // Jalankan GUI di Event Dispatch Thread (best practice Swing)
         SwingUtilities.invokeLater(() -> new Main());
     }
 }
